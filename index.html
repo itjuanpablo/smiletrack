@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OdontoClinic – Prontuário Eletrônico</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== MODAL NOVO / EDITAR PACIENTE ===== -->
+<div class="mo hidden" id="mo">
+  <div class="mo-box">
+    <div class="mo-head">
+      <span class="mo-title" id="mo-title">Novo paciente</span>
+      <button class="mo-x" onclick="closeModal()">×</button>
+    </div>
+    <div class="mo-body">
+      <div class="form-grid">
+        <div class="fg span2">
+          <span class="fl">Nome completo *</span>
+          <input class="fi" id="m-nome" placeholder="Nome completo">
+        </div>
+        <div class="fg">
+          <span class="fl">Data de nascimento</span>
+          <input class="fi" id="m-nasc" type="date">
+        </div>
+        <div class="fg">
+          <span class="fl">CPF</span>
+          <input class="fi" id="m-cpf" placeholder="000.000.000-00">
+        </div>
+        <div class="fg">
+          <span class="fl">Telefone *</span>
+          <input class="fi" id="m-tel" placeholder="(00) 00000-0000">
+        </div>
+        <div class="fg">
+          <span class="fl">E-mail</span>
+          <input class="fi" id="m-email" type="email" placeholder="email@exemplo.com">
+        </div>
+        <div class="fg">
+          <span class="fl">Convênio</span>
+          <input class="fi" id="m-conv" placeholder="Nome do convênio">
+        </div>
+        <div class="fg">
+          <span class="fl">Nº do convênio</span>
+          <input class="fi" id="m-nconv" placeholder="Número">
+        </div>
+        <div class="fg span2">
+          <span class="fl">Endereço</span>
+          <input class="fi" id="m-end" placeholder="Rua, número – Bairro, Cidade/UF">
+        </div>
+        <div class="fg span2">
+          <span class="fl">Alertas / observações iniciais</span>
+          <textarea class="fi" id="m-obs" rows="2" placeholder="Alergias, condições importantes..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="mo-foot">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-p" id="mo-save-btn" onclick="savePatient()">Cadastrar paciente</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="clinic-name">🦷 OdontoClinic</div>
+      <div class="clinic-sub">Prontuário Eletrônico v1.0</div>
+    </div>
+    <div class="patient-list-header">
+      <span class="patient-list-label">Pacientes</span>
+      <button class="btn-new" onclick="openModal(false)">+ Novo</button>
+    </div>
+    <div class="search-wrap">
+      <input class="search-input" id="search-inp" placeholder="🔍  Buscar..." oninput="renderList(this.value)">
+    </div>
+    <div class="patient-list" id="pt-list"></div>
+    <div class="sidebar-bottom">
+      <div class="nav-link" onclick="window.print()">🖨️ Imprimir prontuário</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- Tela inicial (nenhum paciente selecionado) -->
+    <div class="nopt" id="nopt">
+      <div style="font-size:48px;">🦷</div>
+      <div style="font-size:15px;font-weight:500;color:var(--text-primary);">Nenhum paciente selecionado</div>
+      <div style="font-size:12px;">Selecione um paciente ou cadastre um novo.</div>
+      <button class="btn btn-p" style="margin-top:8px;" onclick="openModal(false)">+ Cadastrar paciente</button>
+    </div>
+
+    <!-- Prontuário do paciente -->
+    <div id="pron" style="display:none; flex-direction:column; flex:1; overflow:hidden;">
+
+      <!-- Topbar -->
+      <div class="topbar">
+        <div class="pt-info">
+          <div class="avatar" id="top-av">?</div>
+          <div>
+            <div class="pt-name-bar">
+              <span id="top-name">—</span>
+              <span class="badge bg-green">Ativo</span>
+            </div>
+            <div class="pt-meta-bar" id="top-meta">—</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sm" onclick="openModal(true)">Editar dados</button>
+          <button class="btn btn-sm" onclick="switchTab('atendimentos')">+ Nova consulta</button>
+          <button class="btn btn-p btn-sm" onclick="savePt()">Salvar</button>
+        </div>
+      </div>
+
+      <!-- Abas -->
+      <div class="tabs-bar">
+        <div class="tab active" data-tab="paciente"     onclick="switchTab('paciente')">👤 Dados</div>
+        <div class="tab"        data-tab="anamnese"     onclick="switchTab('anamnese')">📋 Anamnese</div>
+        <div class="tab"        data-tab="odontograma"  onclick="switchTab('odontograma')">🦷 Odontograma</div>
+        <div class="tab"        data-tab="atendimentos" onclick="switchTab('atendimentos')">📝 Atendimentos</div>
+        <div class="tab"        data-tab="orcamento"    onclick="switchTab('orcamento')">💰 Orçamento</div>
+        <div class="tab"        data-tab="arquivos"     onclick="switchTab('arquivos')">📎 Arquivos</div>
+      </div>
+
+      <!-- Conteúdo das abas -->
+      <div class="content-area">
+
+        <!-- ---- DADOS ---- -->
+        <div id="panel-paciente" class="panel active">
+          <div class="metrics-row">
+            <div class="metric">
+              <div class="metric-label">Consultas</div>
+              <div class="metric-val" id="mc-cons">0</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Última visita</div>
+              <div class="metric-val" id="mc-ult" style="font-size:13px;margin-top:4px;">—</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Próxima</div>
+              <div class="metric-val" id="mc-prox" style="font-size:13px;margin-top:4px;">—</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Pendências</div>
+              <div class="metric-val danger" id="mc-pend">0</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Dados pessoais</span>
+              <button class="btn btn-sm" onclick="openModal(true)">Editar</button>
+            </div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="fg"><span class="fl">Nome</span><span class="fv" id="d-nome">—</span></div>
+                <div class="fg"><span class="fl">Nascimento</span><span class="fv" id="d-nasc">—</span></div>
+                <div class="fg"><span class="fl">CPF</span><span class="fv" id="d-cpf">—</span></div>
+                <div class="fg"><span class="fl">Telefone</span><span class="fv" id="d-tel">—</span></div>
+                <div class="fg"><span class="fl">E-mail</span><span class="fv" id="d-email">—</span></div>
+                <div class="fg"><span class="fl">Convênio / Nº</span><span class="fv" id="d-conv">—</span></div>
+              </div>
+              <hr class="divider">
+              <div class="fg"><span class="fl">Endereço</span><span class="fv" id="d-end">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Alertas clínicos</span>
+              <button class="btn btn-sm" onclick="addAlert()">+ Adicionar</button>
+            </div>
+            <div class="card-body" id="alert-list">
+              <div style="font-size:12px;color:var(--text-muted);">Nenhum alerta cadastrado.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- ANAMNESE ---- -->
+        <div id="panel-anamnese" class="panel">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Anamnese sistêmica</span></div>
+            <div class="card-body">
+              <div class="two-col">
+                <div>
+                  <div class="col-lbl">Condições sistêmicas</div>
+                  <div class="checklist" id="ck1"></div>
+                </div>
+                <div>
+                  <div class="col-lbl">Hábitos e medicamentos</div>
+                  <div class="checklist" id="ck2"></div>
+                </div>
+              </div>
+              <hr class="divider">
+              <div class="fg">
+                <span class="fl">Alergias</span>
+                <input class="fi" id="a-alerg" placeholder="Ex: Penicilina, látex...">
+              </div>
+              <div class="fg" style="margin-top:9px;">
+                <span class="fl">Medicamentos em uso</span>
+                <input class="fi" id="a-med" placeholder="Nome, dose...">
+              </div>
+              <div class="fg" style="margin-top:9px;">
+                <span class="fl">Observações</span>
+                <textarea class="fi" id="a-obs"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Queixa principal</span></div>
+            <div class="card-body">
+              <div class="fg">
+                <span class="fl">Motivo da consulta</span>
+                <textarea class="fi" id="a-queixa" rows="3" placeholder="Descreva a queixa principal..."></textarea>
+              </div>
+              <div class="fg" style="margin-top:10px;">
+                <span class="fl">Nível de dor (0–10)</span>
+                <div style="display:flex;align-items:center;gap:12px;margin-top:4px;">
+                  <input type="range" min="0" max="10" value="0" id="pain-sl" style="flex:1;"
+                         oninput="document.getElementById('pain-v').textContent = this.value">
+                  <span id="pain-v" style="font-size:16px;font-weight:500;min-width:20px;">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- ODONTOGRAMA ---- -->
+        <div id="panel-odontograma" class="panel">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Odontograma interativo</span>
+              <div style="display:flex;gap:7px;align-items:center;">
+                <span style="font-size:11px;color:var(--text-secondary);">Marcar como:</span>
+                <select id="toothStatus" class="fi" style="padding:4px 8px;font-size:12px;width:auto;">
+                  <option value="">Normal</option>
+                  <option value="carie">Cárie</option>
+                  <option value="restaurado">Restaurado</option>
+                  <option value="extraido">Extraído</option>
+                  <option value="coroa">Coroa</option>
+                  <option value="implante">Implante</option>
+                </select>
+              </div>
+            </div>
+            <div class="card-body">
+              <p style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">
+                Selecione um status e clique nos dentes.
+              </p>
+              <div class="odontogram" id="odontogram"></div>
+              <div class="legend">
+                <div class="leg-item"><div class="leg-dot" style="background:#FCEBEB;border:1px solid #E24B4A;"></div>Cárie</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#EAF3DE;border:1px solid #639922;"></div>Restaurado</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#F1EFE8;border:1px solid #B4B2A9;"></div>Extraído</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#FAEEDA;border:1px solid #EF9F27;"></div>Coroa</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#EEEDFE;border:1px solid #7F77DD;"></div>Implante</div>
+              </div>
+              <hr class="divider">
+              <div class="fg">
+                <span class="fl">Observações</span>
+                <textarea class="fi" id="odo-obs" rows="2"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- ATENDIMENTOS ---- -->
+        <div id="panel-atendimentos" class="panel">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Registrar novo atendimento</span></div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="fg">
+                  <span class="fl">Data</span>
+                  <input type="date" class="fi" id="np-date">
+                </div>
+                <div class="fg">
+                  <span class="fl">Dente(s)</span>
+                  <input type="text" class="fi" id="np-teeth" placeholder="ex: 36, 46">
+                </div>
+                <div class="fg">
+                  <span class="fl">Procedimento</span>
+                  <select class="fi" id="np-proc">
+                    <option value="">Selecione...</option>
+                    <option>Consulta / Avaliação</option>
+                    <option>Restauração composta</option>
+                    <option>Endodontia</option>
+                    <option>Extração simples</option>
+                    <option>Extração cirúrgica</option>
+                    <option>Limpeza / Profilaxia</option>
+                    <option>Raspagem subgengival</option>
+                    <option>Clareamento dental</option>
+                    <option>Prótese / Coroa</option>
+                    <option>Implante dentário</option>
+                    <option>Ortodontia</option>
+                    <option>Raio-X periapical</option>
+                    <option>Raio-X panorâmico</option>
+                    <option>Periograma</option>
+                    <option>Outro</option>
+                  </select>
+                </div>
+                <div class="fg">
+                  <span class="fl">Anestesia</span>
+                  <select class="fi" id="np-anest">
+                    <option>Sem anestesia</option>
+                    <option>Lidocaína 2% + adrenalina</option>
+                    <option>Mepivacaína 2%</option>
+                    <option>Articaína 4% + adrenalina</option>
+                    <option>Prilocaína 3%</option>
+                  </select>
+                </div>
+              </div>
+              <div class="fg" style="margin-top:9px;">
+                <span class="fl">Descrição clínica</span>
+                <textarea class="fi" id="np-desc" rows="3" placeholder="Procedimento realizado, materiais, intercorrências..."></textarea>
+              </div>
+              <div class="fg" style="margin-top:9px;">
+                <span class="fl">Prescrição / Orientações</span>
+                <textarea class="fi" id="np-orient" rows="2" placeholder="Medicamentos, orientações, retorno..."></textarea>
+              </div>
+              <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+                <button class="btn btn-p" onclick="addProc()">Registrar atendimento</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Histórico</span>
+              <span class="badge bg-gray" id="proc-count">0 registros</span>
+            </div>
+            <div class="card-body">
+              <div class="proc-list" id="proc-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- ORÇAMENTO ---- -->
+        <div id="panel-orcamento" class="panel">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Plano de tratamento e orçamento</span>
+              <button class="btn btn-sm" onclick="addOrc()">+ Adicionar item</button>
+            </div>
+            <div class="card-body">
+              <div class="proc-list" id="orc-list"></div>
+              <hr class="divider">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                  <div style="font-size:11px;color:var(--text-secondary);">Total estimado</div>
+                  <div style="font-size:20px;font-weight:600;margin-top:2px;" id="orc-total">R$ 0,00</div>
+                </div>
+                <div class="btn-row">
+                  <button class="btn" onclick="window.print()">Imprimir orçamento</button>
+                  <button class="btn btn-p" onclick="alert('Plano aprovado!')">Aprovar plano</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- ARQUIVOS ---- -->
+        <div id="panel-arquivos" class="panel">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Arquivos e exames</span>
+              <button class="btn btn-sm" onclick="document.getElementById('file-inp').click()">+ Enviar arquivo</button>
+              <input type="file" id="file-inp" style="display:none;" onchange="addFile(this)">
+            </div>
+            <div class="card-body">
+              <div class="proc-list" id="file-list"></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /content-area -->
+    </div><!-- /pron -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<div id="tooltip"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
