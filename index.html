@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="demo-banner" role="status">DEMONSTRAÇÃO · Use somente dados fictícios. As alterações somem ao recarregar ou fechar a página. Sem acesso protegido ou armazenamento de arquivos.</div>
 
 <!-- ===== MODAL NOVO / EDITAR PACIENTE ===== -->
 <div class="mo hidden" id="mo">
@@ -113,7 +114,7 @@
         <div class="btn-row">
           <button class="btn btn-sm" onclick="openModal(true)">Editar dados</button>
           <button class="btn btn-sm" onclick="switchTab('atendimentos')">+ Nova consulta</button>
-          <button class="btn btn-p btn-sm" onclick="savePt()">Salvar</button>
+          <button class="btn btn-p btn-sm" onclick="savePt()">Aplicar nesta sessão</button>
         </div>
       </div>
 
@@ -357,7 +358,7 @@
                 </div>
                 <div class="btn-row">
                   <button class="btn" onclick="window.print()">Imprimir orçamento</button>
-                  <button class="btn btn-p" onclick="alert('Plano aprovado!')">Aprovar plano</button>
+                  <button class="btn btn-p" disabled title="Aprovação não disponível nesta demonstração">Aprovação indisponível</button>
                 </div>
               </div>
             </div>
@@ -369,10 +370,10 @@
           <div class="card">
             <div class="card-header">
               <span class="card-title">Arquivos e exames</span>
-              <button class="btn btn-sm" onclick="document.getElementById('file-inp').click()">+ Enviar arquivo</button>
-              <input type="file" id="file-inp" style="display:none;" onchange="addFile(this)">
+              <button class="btn btn-sm" disabled title="Anexos não disponíveis nesta demonstração">Anexos indisponíveis</button>
             </div>
             <div class="card-body">
+              <p class="demo-help">Esta versão mostra apenas referências de exemplo. Nenhum arquivo é enviado ou armazenado.</p>
               <div class="proc-list" id="file-list"></div>
             </div>
           </div>

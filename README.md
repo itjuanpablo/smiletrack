@@ -1,6 +1,6 @@
 # 🦷 Smiletrack — Prontuário Eletrônico Odontológico
 
-Sistema de prontuário eletrônico para consultório odontológico. Roda diretamente no navegador, sem instalação de servidor ou banco de dados.
+Demonstração de interface para um prontuário odontológico. Roda diretamente no navegador, sem servidor ou banco de dados. **Use somente dados fictícios.**
 
 ---
 
@@ -32,7 +32,7 @@ prontuario_dentista/
 | 🦷 Odontograma | Diagrama interativo com 32 dentes clicáveis e 5 status |
 | 📝 Atendimentos | Registro de procedimentos com histórico completo |
 | 💰 Orçamento | Plano de tratamento com valores e controle de status |
-| 📎 Arquivos | Lista de radiografias e documentos do paciente |
+| 📎 Arquivos | Referências fictícias; anexos indisponíveis nesta demonstração |
 
 ### Odontograma
 Clique em qualquer dente após selecionar um status no menu:
@@ -58,11 +58,9 @@ Clique em qualquer dente após selecionar um status no menu:
 
 ## Dados e persistência
 
-Os dados ficam em memória enquanto a aba do navegador está aberta. **Ao fechar ou recarregar a página, os dados são perdidos.**
+Os dados ficam em memória enquanto a aba do navegador está aberta. **Ao fechar ou recarregar a página, os dados são perdidos.** O botão **Aplicar nesta sessão** apenas atualiza a cópia temporária. Não há login, controle de acesso, backup ou armazenamento de anexos. A aprovação de orçamento está indisponível.
 
-Para persistência real, recomenda-se integrar com:
-- `localStorage` para uso local simples
-- Um backend (Node.js, PHP, etc.) com banco de dados para uso em rede
+Para uso clínico, ainda são necessários um servidor com autenticação e autorização por profissional, banco de dados, armazenamento protegido de arquivos, trilha de alterações, cópias de segurança e recuperação. `localStorage` não atende a esse uso.
 
 ---
 
@@ -76,4 +74,4 @@ Para persistência real, recomenda-se integrar com:
 
 ## Licença
 
-Uso livre para fins clínicos e educacionais.
+Ainda não há arquivo de licença no repositório. Esta versão é uma demonstração com dados fictícios, não um sistema liberado para prontuários clínicos.

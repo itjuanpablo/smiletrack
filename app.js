@@ -29,6 +29,12 @@ const LL = [31,32,33,34,35,36,37,38];
 const LR = [48,47,46,45,44,43,42,41];
 
 // ---- STATE ----
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
 function emptyPt(id) {
   return {
     id, nome: '', tel: '', email: '', cpf: '', nasc: '',
@@ -41,10 +47,10 @@ function emptyPt(id) {
 
 let patients = [
   Object.assign(emptyPt(1), {
-    nome: 'Maria de Fátima Lima', tel: '(35) 99123-4567',
-    email: 'maria.lima@email.com', cpf: '123.456.789-00',
-    nasc: '1991-03-14', conv: 'Unimed', nconv: '456789',
-    end: 'Rua das Flores, 482 – Centro, Pouso Alegre/MG',
+    nome: 'Paciente de demonstração', tel: '(00) 00000-0000',
+    email: 'exemplo@example.com', cpf: '',
+    nasc: '1991-03-14', conv: 'Convênio fictício', nconv: '',
+    end: 'Endereço fictício',
     alerts: [
       { t: 'red',   tx: '⚠ Alergia a penicilina' },
       { t: 'amber', tx: 'Hipertensa – verificar PA antes do procedimento' }
@@ -117,10 +123,10 @@ function renderList(q) {
                       background:${isA ? 'var(--blue)' : 'var(--bg-info)'};
                       display:flex;align-items:center;justify-content:center;
                       font-size:10px;font-weight:600;
-                      color:${isA ? '#fff' : 'var(--blue)'};flex-shrink:0;">${ini}</div>
+                      color:${isA ? '#fff' : 'var(--blue)'};flex-shrink:0;">${escapeHtml(ini)}</div>
           <div style="min-width:0;flex:1;">
-            <div class="pt-name">${p.nome}</div>
-            <div class="pt-meta">${age}${age && p.tel ? ' · ' : ''}${p.tel}</div>
+            <div class="pt-name">${escapeHtml(p.nome)}</div>
+            <div class="pt-meta">${escapeHtml(age)}${age && p.tel ? ' · ' : ''}${escapeHtml(p.tel)}</div>
           </div>
           <button class="pt-del"
                   onclick="event.stopPropagation(); deletePt(${p.id})"
@@ -138,9 +144,10 @@ function renderList(q) {
 
 // ---- Helpers ----
 function calcAge(n) {
-  const b = new Date(n), t = new Date();
-  let a = t.getFullYear() - b.getFullYear();
-  if (t < new Date(t.getFullYear(), b.getMonth(), b.getDate())) a--;
+  const [year, month, day] = n.split('-').map(Number);
+  const t = new Date();
+  let a = t.getFullYear() - year;
+  if (t.getMonth() + 1 < month || (t.getMonth() + 1 === month && t.getDate() < day)) a--;
   return a;
 }
 
@@ -260,7 +267,7 @@ function savePt() {
   p.files     = [..._files];
 
   renderList(document.getElementById('search-inp').value);
-  alert('Prontuário salvo!');
+  alert('Alterações aplicadas nesta sessão. Elas serão perdidas ao recarregar ou fechar a página.');
 }
 
 // =====================================================================
@@ -357,7 +364,7 @@ function renderAlerts(p) {
   }
   el.innerHTML = p.alerts.map((a, i) =>
     `<div class="alert alert-${a.t}">
-       <span>${a.tx}</span>
+       <span>${escapeHtml(a.tx)}</span>
        <button class="a-del" onclick="delAlert(${i})">×</button>
      </div>`
   ).join('');
@@ -465,16 +472,16 @@ function renderProcs() {
   el.innerHTML = _procs.map(p => `
     <div class="proc-item">
       <div>
-        <div class="proc-date">${p.date}</div>
+        <div class="proc-date">${escapeHtml(p.date)}</div>
         ${p.teeth && p.teeth !== '—'
-          ? `<span class="proc-tag" style="margin-top:4px;display:inline-block;">Dente ${p.teeth}</span>`
+          ? `<span class="proc-tag" style="margin-top:4px;display:inline-block;">Dente ${escapeHtml(p.teeth)}</span>`
           : ''}
       </div>
       <div class="proc-desc">
-        <strong>${p.proc}</strong><br>
-        <span style="color:var(--text-secondary);font-size:12px;">${p.desc}</span>
+        <strong>${escapeHtml(p.proc)}</strong><br>
+        <span style="color:var(--text-secondary);font-size:12px;">${escapeHtml(p.desc)}</span>
         ${p.orient
-          ? `<div style="font-size:11px;color:#3B6D11;background:#EAF3DE;border-radius:4px;padding:4px 8px;margin-top:5px;">📌 ${p.orient}</div>`
+          ? `<div style="font-size:11px;color:#3B6D11;background:#EAF3DE;border-radius:4px;padding:4px 8px;margin-top:5px;">📌 ${escapeHtml(p.orient)}</div>`
           : ''}
       </div>
     </div>`
@@ -488,6 +495,7 @@ function addProc() {
   if (!proc) { alert('Selecione um procedimento.'); return; }
 
   const raw = document.getElementById('np-date').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) { alert('Informe a data do atendimento.'); return; }
   const [y, m, d] = raw.split('-');
   const anest = document.getElementById('np-anest').value;
 
@@ -523,7 +531,7 @@ function renderOrc() {
         <span class="proc-date">
           <span class="badge ${o.st === 'Concluído' ? 'bg-green' : 'bg-amber'}">${o.st}</span>
         </span>
-        <span class="proc-desc">${o.proc}</span>
+        <span class="proc-desc">${escapeHtml(o.proc)}</span>
         <div style="display:flex;align-items:center;gap:6px;">
           <span class="proc-tag" style="color:var(--text-primary);background:var(--bg-secondary);">
             R$ ${o.val.toFixed(2).replace('.', ',')}
@@ -549,8 +557,11 @@ function addOrc() {
   const proc = prompt('Nome do procedimento:');
   if (!proc) return;
   const vs  = prompt('Valor em R$ (ex: 350):');
-  const val = parseFloat(vs);
-  if (isNaN(val)) { alert('Valor inválido.'); return; }
+  if (vs === null) return;
+  const normalized = vs.trim().replace(/^R\$\s*/, '').replace(',', '.');
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) { alert('Informe um valor positivo com até duas casas decimais.'); return; }
+  const val = Number(normalized);
+  if (!Number.isFinite(val) || val <= 0) { alert('Informe um valor maior que zero.'); return; }
   _orc.push({ proc, val, st: 'Pendente' });
   renderOrc();
 }
@@ -567,25 +578,11 @@ function renderFiles() {
   }
   el.innerHTML = _files.map(f => `
     <div class="proc-item">
-      <span class="proc-date">${f.date}</span>
-      <span class="proc-desc">${['RX','IMG'].includes(f.tag) ? '📷' : '📄'} ${f.name}</span>
-      <span class="proc-tag">${f.tag}</span>
+      <span class="proc-date">${escapeHtml(f.date)}</span>
+      <span class="proc-desc">${['RX','IMG'].includes(f.tag) ? '📷' : '📄'} ${escapeHtml(f.name)}</span>
+      <span class="proc-tag">${escapeHtml(f.tag)}</span>
     </div>`
   ).join('');
-}
-
-function addFile(inp) {
-  const f = inp.files[0];
-  if (!f) return;
-  const t   = new Date();
-  const d   = String(t.getDate()).padStart(2, '0');
-  const m   = String(t.getMonth() + 1).padStart(2, '0');
-  const y   = t.getFullYear();
-  const ext = f.name.split('.').pop().toUpperCase();
-  const tag = ['JPG','PNG','JPEG','WEBP'].includes(ext) ? 'IMG' : ext.substring(0, 3);
-  _files.unshift({ date: `${d}/${m}/${y}`, name: f.name, tag });
-  renderFiles();
-  inp.value = '';
 }
 
 // =====================================================================
