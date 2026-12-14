@@ -1,7 +1,7 @@
 import { db, configured } from './supabase/client.js';
 
 // =====================================================================
-// OdontoClinic – Prontuário Eletrônico
+// Smiletrack – Prontuário Eletrônico
 // app.js
 // =====================================================================
 

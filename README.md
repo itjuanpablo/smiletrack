@@ -1,4 +1,4 @@
-# 🦷 Smiletrack — Prontuário Eletrônico Odontológico
+# Smiletrack — Prontuário Eletrônico Odontológico
 
 Protótipo de prontuário odontológico para um consultório, com login individual e persistência preparada no Supabase. **Use somente dados fictícios até concluir a configuração e a validação.**
 
@@ -6,12 +6,17 @@ Protótipo de prontuário odontológico para um consultório, com login individu
 
 ## Estrutura do projeto
 
+```text
+smiletrack/
+├── index.html, style.css, app.js   Interface e lógica
+├── favicon.svg                     Marca Smiletrack
+├── supabase/client.js              Conexão com chave publicável
+├── supabase/migrations/            Estrutura e regras do banco
+├── .env.example                    Modelo de configuração local
+└── package.json                    Dependências e comandos
 ```
-prontuario_dentista/
-├── index.html   — estrutura da interface (HTML)
-├── style.css    — estilos e tema visual (CSS)
-└── app.js       — toda a lógica da aplicação (JavaScript)
-```
+
+Identidade visual: azul petróleo `#12495B`, verde água `#168F87` e símbolo de dente com sorriso. O favicon SVG aparece na aba do navegador e o mesmo símbolo identifica o portal.
 
 ---
 
@@ -72,12 +77,15 @@ npm run dev
 
 Preencha apenas a URL do projeto e a chave **publishable** em `.env.local`. Nunca coloque uma chave `secret` ou `service_role` no navegador ou no Git. O arquivo `.env.local` está ignorado pelo Git.
 
-### Configuração do banco
+### Configuração do banco para teste
 
-1. Crie um projeto Supabase e aplique `supabase/migrations/20261214_patients.sql` no SQL Editor.
-2. Desative o cadastro público no Supabase Auth e crie somente a conta autorizada para este consultório.
-3. Cadastre `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` no ambiente do Vercel. Configure o build como `npm run build` e a pasta publicada como `dist`.
-4. Antes de publicar, valide com dados fictícios: login, gravação, recarga, edição, exclusão, falha de rede e bloqueio de acesso anônimo. Confira também as políticas diretamente pela API.
+1. Em [Supabase Dashboard](https://supabase.com/dashboard), crie um projeto chamado `smiletrack-test` na organização **Free**. Escolha a região **South America (São Paulo)** e guarde a senha do banco no seu gerenciador de senhas; ela não entra no código.
+2. No projeto, abra **SQL Editor**, cole o conteúdo completo de `supabase/migrations/20261214_patients.sql` e execute uma vez. Confira que a tabela `public.patients` foi criada com **RLS** ativo.
+3. Em **Authentication → Users → Add user**, crie uma conta de teste com e-mail e senha. Em **Authentication → Sign In / Providers**, desative **Allow new users to sign up**. Não compartilhe a senha no chat.
+4. Em **Connect** ou **Settings → API Keys**, copie a **Project URL** e a chave `sb_publishable_...`. Preencha `.env.local` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. Nunca use `sb_secret_...` ou `service_role` ali.
+5. Execute `npm run dev` e abra `http://localhost:5173`. Entre com a conta criada e teste com um paciente fictício: cadastrar, salvar, recarregar, editar e excluir. A sessão de login termina ao recarregar, então entre novamente para conferir os dados.
+
+Somente depois da validação local, cadastre as duas variáveis no Vercel, configure o build como `npm run build` e a pasta publicada como `dist`. Um projeto Free pode pausar após uma semana sem atividade e não oferece backups automáticos; não o use como única cópia de dados reais.
 
 **Ainda não é um prontuário clínico pronto:** faltam armazenamento protegido de anexos, trilha de alterações, backups e recuperação comprovados, política de retenção e revisão de privacidade para dados de saúde. Não cadastre pacientes reais nesta versão.
 

@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smiletrack – Prontuário Eletrônico</title>
+  <meta name="theme-color" content="#12495B">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -12,6 +14,7 @@
 <section class="access-panel" id="setup-panel" hidden><h1>Configuração pendente</h1><p>Configure o projeto Supabase antes de usar o prontuário.</p></section>
 <section class="access-panel" id="loading-panel"><p>Conferindo acesso…</p></section>
 <section class="access-panel" id="login-panel" hidden>
+  <div class="login-brand"><img src="favicon.svg" alt="" width="46" height="46"><span>Smile<span class="brand-accent">track</span></span></div>
   <h1>Entrar no Smiletrack</h1>
   <form id="login-form">
     <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
@@ -82,8 +85,7 @@
   <!-- SIDEBAR -->
   <div class="sidebar">
     <div class="sidebar-logo">
-      <div class="clinic-name">🦷 Smiletrack</div>
-      <div class="clinic-sub">Prontuário Eletrônico v1.0</div>
+      <div class="brand-lockup"><img class="brand-icon" src="favicon.svg" alt="" width="34" height="34"><div><div class="clinic-name">Smile<span class="brand-accent">track</span></div><div class="clinic-sub">Prontuário odontológico</div></div></div>
     </div>
     <div class="patient-list-header">
       <span class="patient-list-label">Pacientes</span>
@@ -104,7 +106,7 @@
 
     <!-- Tela inicial (nenhum paciente selecionado) -->
     <div class="nopt" id="nopt">
-      <div style="font-size:48px;">🦷</div>
+      <img src="favicon.svg" alt="" width="56" height="56">
       <div style="font-size:15px;font-weight:500;color:var(--text-primary);">Nenhum paciente selecionado</div>
       <div style="font-size:12px;">Selecione um paciente ou cadastre um novo.</div>
       <button class="btn btn-p" style="margin-top:8px;" onclick="openModal(false)">+ Cadastrar paciente</button>
