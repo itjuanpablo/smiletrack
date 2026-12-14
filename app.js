@@ -1,3 +1,5 @@
+import { db, configured } from './supabase/client.js';
+
 // =====================================================================
 // OdontoClinic – Prontuário Eletrônico
 // app.js
@@ -84,6 +86,8 @@ let patients = [
 let nextId   = 2;
 let curId    = null;
 let editMode = false;
+let dirty    = false;
+let savingPatient = false;
 
 // Working copies for current patient
 let _ts    = {};
@@ -161,10 +165,12 @@ function fmtNasc(n) {
 // DELETE PATIENT
 // =====================================================================
 
-function deletePt(id) {
+async function deletePt(id) {
   const p = patients.find(x => x.id === id);
   if (!p) return;
   if (!confirm(`Apagar o prontuário de "${p.nome}"?\n\nEsta ação não pode ser desfeita.`)) return;
+  const { data, error } = await db.from('patients').delete().eq('id', id).select('id').single();
+  if (error || !data) { alert('Não foi possível excluir. O prontuário foi mantido.'); return; }
   patients = patients.filter(x => x.id !== id);
   if (curId === id) {
     curId = null;
@@ -179,6 +185,7 @@ function deletePt(id) {
 // =====================================================================
 
 function selectPt(id) {
+  if (dirty && curId !== id) { alert('Salve o prontuário atual antes de trocar de paciente.'); return; }
   curId = id;
   const p = patients.find(x => x.id === id);
   if (!p) return;
@@ -244,17 +251,14 @@ function selectPt(id) {
 
   switchTab('paciente');
   renderList(document.getElementById('search-inp').value);
+  dirty = false;
 }
 
 // =====================================================================
 // SAVE PATIENT
 // =====================================================================
 
-function savePt() {
-  if (!curId) return;
-  const p = patients.find(x => x.id === curId);
-  if (!p) return;
-
+function collectChanges(p) {
   p.an.alerg  = document.getElementById('a-alerg').value;
   p.an.med    = document.getElementById('a-med').value;
   p.an.obs    = document.getElementById('a-obs').value;
@@ -265,9 +269,20 @@ function savePt() {
   p.procs     = [..._procs];
   p.orc       = [..._orc];
   p.files     = [..._files];
+}
 
+async function savePt() {
+  if (!curId) return;
+  const p = patients.find(x => x.id === curId);
+  if (!p) return;
+  collectChanges(p);
+
+  const { data, error } = await db.from('patients').update({ record: p, updated_at: new Date().toISOString() })
+    .eq('id', p.id).select('id').single();
+  if (error || !data) { alert('Não foi possível salvar no banco. Mantenha esta página aberta e tente novamente.'); return; }
+  dirty = false;
   renderList(document.getElementById('search-inp').value);
-  alert('Alterações aplicadas nesta sessão. Elas serão perdidas ao recarregar ou fechar a página.');
+  alert('Prontuário salvo no banco.');
 }
 
 // =====================================================================
@@ -275,6 +290,7 @@ function savePt() {
 // =====================================================================
 
 function openModal(edit) {
+  if (!edit && dirty) { alert('Salve o prontuário atual antes de cadastrar outro paciente.'); return; }
   editMode = !!edit;
   document.getElementById('mo-title').textContent    = edit ? 'Editar dados do paciente' : 'Novo paciente';
   document.getElementById('mo-save-btn').textContent = edit ? 'Salvar alterações' : 'Cadastrar paciente';
@@ -303,7 +319,8 @@ function closeModal() {
   document.getElementById('mo').classList.add('hidden');
 }
 
-function savePatient() {
+async function savePatient() {
+  if (savingPatient) return;
   const nome = document.getElementById('m-nome').value.trim();
   if (!nome) {
     alert('Informe o nome do paciente.');
@@ -311,8 +328,12 @@ function savePatient() {
     return;
   }
 
+  savingPatient = true;
+  document.getElementById('mo-save-btn').disabled = true;
+  try {
   if (editMode && curId) {
     const p = patients.find(x => x.id === curId);
+    collectChanges(p);
     p.nome  = nome;
     p.tel   = document.getElementById('m-tel').value;
     p.nasc  = document.getElementById('m-nasc').value;
@@ -321,6 +342,10 @@ function savePatient() {
     p.conv  = document.getElementById('m-conv').value;
     p.nconv = document.getElementById('m-nconv').value;
     p.end   = document.getElementById('m-end').value;
+    const { data, error } = await db.from('patients').update({ record: p, updated_at: new Date().toISOString() })
+      .eq('id', p.id).select('id').single();
+    if (error || !data) { alert('Não foi possível salvar no banco. Confira a conexão e tente novamente.'); return; }
+    dirty = false;
     closeModal();
     selectPt(curId);
   } else {
@@ -335,9 +360,19 @@ function savePatient() {
     p.end   = document.getElementById('m-end').value;
     const obs = document.getElementById('m-obs').value.trim();
     if (obs) p.alerts.push({ t: 'amber', tx: obs });
+    const { id: temporaryId, ...record } = p;
+    const { data, error } = await db.from('patients').insert({ record }).select('id').single();
+    if (error || !data) { alert('Não foi possível cadastrar no banco. Confira a conexão e tente novamente.'); return; }
+    p.id = Number(data.id);
     patients.push(p);
     closeModal();
     selectPt(p.id);
+  }
+  } catch (error) {
+    alert('Não foi possível acessar o banco. Confira a conexão e tente novamente.');
+  } finally {
+    savingPatient = false;
+    document.getElementById('mo-save-btn').disabled = false;
   }
 }
 
@@ -377,12 +412,14 @@ function addAlert() {
   const isCrit = confirm('Alerta crítico (vermelho)? Cancelar = aviso (amarelo)');
   const p = patients.find(x => x.id === curId);
   p.alerts.push({ t: isCrit ? 'red' : 'amber', tx: (isCrit ? '⚠ ' : '') + tx });
+  dirty = true;
   renderAlerts(p);
 }
 
 function delAlert(i) {
   const p = patients.find(x => x.id === curId);
   p.alerts.splice(i, 1);
+  dirty = true;
   renderAlerts(p);
 }
 
@@ -407,6 +444,7 @@ function toggleCk(key, i, domId) {
   cb.textContent = s.has(i) ? '✓' : '';
   const p = patients.find(x => x.id === curId);
   if (p) p.an[key] = [...s];
+  dirty = true;
 }
 
 // =====================================================================
@@ -443,6 +481,7 @@ function te(n) {
 function clickT(n) {
   const s = document.getElementById('toothStatus').value;
   if (s) _ts[n] = s; else delete _ts[n];
+  dirty = true;
   buildOdo();
 }
 
@@ -506,6 +545,7 @@ function addProc() {
     desc:   document.getElementById('np-desc').value   || '(sem descrição)',
     orient: document.getElementById('np-orient').value || ''
   });
+  dirty = true;
 
   renderProcs();
   document.getElementById('np-desc').value   = '';
@@ -550,6 +590,7 @@ function renderOrc() {
 
 function togOrc(i) {
   _orc[i].st = _orc[i].st === 'Concluído' ? 'Pendente' : 'Concluído';
+  dirty = true;
   renderOrc();
 }
 
@@ -563,6 +604,7 @@ function addOrc() {
   const val = Number(normalized);
   if (!Number.isFinite(val) || val <= 0) { alert('Informe um valor maior que zero.'); return; }
   _orc.push({ proc, val, st: 'Pendente' });
+  dirty = true;
   renderOrc();
 }
 
@@ -602,6 +644,88 @@ function switchTab(tab) {
 // INIT
 // =====================================================================
 
-document.addEventListener('DOMContentLoaded', () => {
+async function loadPatients() {
+  const rows = [];
+  for (let start = 0; ; start += 500) {
+    const { data, error } = await db.from('patients').select('id,record').order('id').range(start, start + 499);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 500) break;
+  }
+  patients = rows.map(row => ({ ...row.record, id: Number(row.id) }));
+  dirty = false;
+  nextId = Math.max(0, ...patients.map(p => p.id)) + 1;
+  curId = null;
+  document.getElementById('pron').style.display = 'none';
+  document.getElementById('nopt').style.display = 'flex';
   renderList();
+}
+
+async function showWorkspace() {
+  document.getElementById('load-error-panel').hidden = true;
+  try {
+    await loadPatients();
+    document.getElementById('loading-panel').hidden = true;
+    document.getElementById('app').hidden = false;
+  } catch (error) {
+    document.getElementById('loading-panel').hidden = true;
+    document.getElementById('app').hidden = true;
+    document.getElementById('load-error').textContent = 'Os registros não foram carregados. Confira a conexão e as permissões do banco antes de tentar novamente.';
+    document.getElementById('load-error-panel').hidden = false;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!configured) {
+    document.getElementById('loading-panel').hidden = true;
+    document.getElementById('setup-panel').hidden = false;
+    return;
+  }
+  const { data, error } = await db.auth.getSession();
+  document.getElementById('loading-panel').hidden = true;
+  if (error || !data.session) {
+    document.getElementById('login-panel').hidden = false;
+  } else {
+    await showWorkspace();
+  }
+  document.getElementById('login-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button');
+    button.disabled = true;
+    const fields = new FormData(event.currentTarget);
+    const { error } = await db.auth.signInWithPassword({
+      email: String(fields.get('email')).trim(), password: String(fields.get('password'))
+    });
+    button.disabled = false;
+    if (error) {
+      document.getElementById('login-error').textContent = 'Não foi possível entrar. Confira as credenciais.';
+      document.getElementById('login-error').hidden = false;
+      return;
+    }
+    event.currentTarget.reset();
+    document.getElementById('login-panel').hidden = true;
+    document.getElementById('loading-panel').hidden = false;
+    await showWorkspace();
+  });
+  document.getElementById('logout-button').addEventListener('click', async () => {
+    if (dirty) { alert('Salve o prontuário atual antes de sair.'); return; }
+    const { error } = await db.auth.signOut();
+    if (error) { alert('Não foi possível encerrar a sessão.'); return; }
+    patients = [];
+    curId = null;
+    document.getElementById('app').hidden = true;
+    document.getElementById('login-panel').hidden = false;
+  });
+  document.getElementById('retry-load').addEventListener('click', showWorkspace);
+  for (const id of ['a-alerg', 'a-med', 'a-obs', 'a-queixa', 'pain-sl', 'odo-obs']) {
+    document.getElementById(id).addEventListener('input', () => { dirty = true; });
+  }
 });
+
+window.addEventListener('beforeunload', event => {
+  if (!dirty) return;
+  event.preventDefault();
+});
+
+Object.assign(window, { openModal, closeModal, savePatient, deletePt, selectPt, renderList,
+  savePt, addAlert, delAlert, toggleCk, clickT, showTip, hideTip, addProc, addOrc, togOrc, switchTab });

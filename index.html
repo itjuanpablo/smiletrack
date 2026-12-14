@@ -3,11 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OdontoClinic – Prontuário Eletrônico</title>
+  <title>Smiletrack – Prontuário Eletrônico</title>
   <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-<div class="demo-banner" role="status">DEMONSTRAÇÃO · Use somente dados fictícios. As alterações somem ao recarregar ou fechar a página. Sem acesso protegido ou armazenamento de arquivos.</div>
+<div class="demo-banner" role="status">Versão em configuração. Use somente dados fictícios até validar o acesso, as permissões e a recuperação dos registros. Anexos indisponíveis.</div>
+<section class="access-panel" id="setup-panel" hidden><h1>Configuração pendente</h1><p>Configure o projeto Supabase antes de usar o prontuário.</p></section>
+<section class="access-panel" id="loading-panel"><p>Conferindo acesso…</p></section>
+<section class="access-panel" id="login-panel" hidden>
+  <h1>Entrar no Smiletrack</h1>
+  <form id="login-form">
+    <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+    <label>Senha<input type="password" name="password" autocomplete="current-password" required></label>
+    <p id="login-error" role="alert" hidden></p>
+    <button class="btn btn-p" type="submit">Entrar</button>
+  </form>
+</section>
+<section class="access-panel" id="load-error-panel" hidden><h1>Não foi possível carregar os prontuários</h1><p id="load-error" role="alert"></p><button class="btn" id="retry-load" type="button">Tentar novamente</button></section>
 
 <!-- ===== MODAL NOVO / EDITAR PACIENTE ===== -->
 <div class="mo hidden" id="mo">
@@ -64,12 +77,12 @@
 </div>
 
 <!-- ===== APP ===== -->
-<div class="app">
+<div class="app" id="app" hidden>
 
   <!-- SIDEBAR -->
   <div class="sidebar">
     <div class="sidebar-logo">
-      <div class="clinic-name">🦷 OdontoClinic</div>
+      <div class="clinic-name">🦷 Smiletrack</div>
       <div class="clinic-sub">Prontuário Eletrônico v1.0</div>
     </div>
     <div class="patient-list-header">
@@ -82,6 +95,7 @@
     <div class="patient-list" id="pt-list"></div>
     <div class="sidebar-bottom">
       <div class="nav-link" onclick="window.print()">🖨️ Imprimir prontuário</div>
+      <button class="btn logout-button" id="logout-button" type="button">Sair</button>
     </div>
   </div>
 
@@ -114,7 +128,7 @@
         <div class="btn-row">
           <button class="btn btn-sm" onclick="openModal(true)">Editar dados</button>
           <button class="btn btn-sm" onclick="switchTab('atendimentos')">+ Nova consulta</button>
-          <button class="btn btn-p btn-sm" onclick="savePt()">Aplicar nesta sessão</button>
+          <button class="btn btn-p btn-sm" onclick="savePt()">Salvar prontuário</button>
         </div>
       </div>
 
@@ -386,6 +400,5 @@
 
 <div id="tooltip"></div>
 
-<script src="app.js"></script>
 </body>
 </html>

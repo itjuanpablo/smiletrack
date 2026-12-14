@@ -1,4 +1,11 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+.access-panel { width: min(440px, calc(100% - 32px)); margin: 8vh auto; padding: 26px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 12px; }
+.access-panel h1 { font-size: 22px; margin-bottom: 12px; }
+.access-panel form { display: grid; gap: 14px; }
+.access-panel label { display: grid; gap: 5px; }
+.access-panel input { padding: 10px; border: 1px solid var(--border-mid); border-radius: 6px; }
+.logout-button { margin: 8px 12px; width: calc(100% - 24px); }
 
 :root {
   --bg-primary: #ffffff;

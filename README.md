@@ -1,6 +1,6 @@
 # 🦷 Smiletrack — Prontuário Eletrônico Odontológico
 
-Demonstração de interface para um prontuário odontológico. Roda diretamente no navegador, sem servidor ou banco de dados. **Use somente dados fictícios.**
+Protótipo de prontuário odontológico para um consultório, com login individual e persistência preparada no Supabase. **Use somente dados fictícios até concluir a configuração e a validação.**
 
 ---
 
@@ -58,9 +58,28 @@ Clique em qualquer dente após selecionar um status no menu:
 
 ## Dados e persistência
 
-Os dados ficam em memória enquanto a aba do navegador está aberta. **Ao fechar ou recarregar a página, os dados são perdidos.** O botão **Aplicar nesta sessão** apenas atualiza a cópia temporária. Não há login, controle de acesso, backup ou armazenamento de anexos. A aprovação de orçamento está indisponível.
+Depois de configurar o projeto Supabase, o portal exige login e carrega os prontuários do banco. O botão **Salvar prontuário** grava os dados; a interface avisa se a gravação falhar e impede trocar de paciente ou sair com alterações não salvas. Cadastro e exclusão também dependem de confirmação do banco. A sessão de login fica apenas na memória e termina ao recarregar a página.
 
-Para uso clínico, ainda são necessários um servidor com autenticação e autorização por profissional, banco de dados, armazenamento protegido de arquivos, trilha de alterações, cópias de segurança e recuperação. `localStorage` não atende a esse uso.
+As políticas de segurança do banco limitam cada conta aos próprios prontuários. Nesta etapa, configure **uma conta para o profissional do consultório**. O paciente de demonstração do código não é enviado ao banco. Anexos e aprovação de orçamento continuam indisponíveis.
+
+### Preparação local
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Preencha apenas a URL do projeto e a chave **publishable** em `.env.local`. Nunca coloque uma chave `secret` ou `service_role` no navegador ou no Git. O arquivo `.env.local` está ignorado pelo Git.
+
+### Configuração do banco
+
+1. Crie um projeto Supabase e aplique `supabase/migrations/20261214_patients.sql` no SQL Editor.
+2. Desative o cadastro público no Supabase Auth e crie somente a conta autorizada para este consultório.
+3. Cadastre `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` no ambiente do Vercel. Configure o build como `npm run build` e a pasta publicada como `dist`.
+4. Antes de publicar, valide com dados fictícios: login, gravação, recarga, edição, exclusão, falha de rede e bloqueio de acesso anônimo. Confira também as políticas diretamente pela API.
+
+**Ainda não é um prontuário clínico pronto:** faltam armazenamento protegido de anexos, trilha de alterações, backups e recuperação comprovados, política de retenção e revisão de privacidade para dados de saúde. Não cadastre pacientes reais nesta versão.
 
 ---
 
@@ -68,10 +87,10 @@ Para uso clínico, ainda são necessários um servidor com autenticação e auto
 
 - HTML5 semântico
 - CSS3 com variáveis customizadas (`--var`) e suporte a `prefers-color-scheme`
-- JavaScript puro (Vanilla JS, sem frameworks ou dependências externas)
+- JavaScript puro com Supabase JS e Vite para empacotar a aplicação
 
 ---
 
 ## Licença
 
-Ainda não há arquivo de licença no repositório. Esta versão é uma demonstração com dados fictícios, não um sistema liberado para prontuários clínicos.
+Ainda não há arquivo de licença no repositório. Esta versão é um protótipo, não um sistema liberado para prontuários clínicos.

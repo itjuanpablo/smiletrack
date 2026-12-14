@@ -1,0 +1,15 @@
+{
+  "name": "smiletrack",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.3"
+  }
+}
